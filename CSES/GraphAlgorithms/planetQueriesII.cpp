@@ -2,20 +2,15 @@
 using namespace std; 
 #define forr(i, a, b) for (int i=a; i<b; i++)
 #define forn(i, n) forr(i, 0, n)
-#define sz(c) ((int)c.size())
-#define zero(v) memset(v, 0, sizeof(v))
-#define forall(it, v) for (auto it=v.begin(); it!=v.end(); ++it)
+#define sz(v) (int(v.size()))
+#define all(v) begin(v), end(v)
 #define pb push_back
-#define pf push_front
-#define mp make_pair
+#define pp pop_back
 #define fst first
 #define snd second
+#define fore(e,c) for(const auto &e : (c))
 typedef long long ll;
 typedef pair<int, int> ii;
-typedef pair<string, int> si;
-typedef pair<ll,ll> pll;
-#define dforn(i, n) for (int i=n-1; i>=0; i--)
-#define dprint(v) cout<<#v"="<<v<<endl
 
 #include <ext/pb_ds/assoc_container.hpp> 
 #include <ext/pb_ds/tree_policy.hpp> 
@@ -26,19 +21,14 @@ using namespace __gnu_pbds;
 #define debug 1
 #define ifd if (debug)
 
-const int N = 2e5+1;
-const int LOG = 30;
+const int LOG = 18;   // 2^18 > 2e5, las profundidades son < n
 int n, q;
-int up[N][LOG+1];
+vector<vector<int>> up;
 
-int kthAncestor(int v, int k) {
-    for (int l = LOG; l >= 0; l--) {
-        if (k >= (1 << l)) {
-            v = up[v][l];
-            k -= (1 << l);
-        }
-    }
-    return v;
+int jump(int x, int k) {
+    forn(j, LOG)
+        if (k >> j & 1) x = up[j][x];
+    return x;
 }
 
 int main() {
@@ -46,23 +36,67 @@ int main() {
     ios_base::sync_with_stdio(false);
 
     cin>>n>>q;
-    for (int v = 1; v <= n; v++) {
-        cin>>up[v][0];
-    }
+    vector<int> t(n+1);
+    for (int i = 1; i <= n; i++) cin>>t[i];
 
-    // Binary lifting sin preprocess
-    for (int l = 1; l <= LOG; l++) {
-        for (int v = 1; v <= n; v++) {
-            up[v][l] = up[up[v][l-1]][l-1];
+    // binary lifting
+    up.assign(LOG, vector<int>(n+1));
+    for (int i = 1; i <= n; i++) up[0][i] = t[i];
+    for (int j = 1; j < LOG; j++)
+        for (int i = 1; i <= n; i++)
+            up[j][i] = up[j-1][ up[j-1][i] ];
+
+    // ciclos y colas
+    vector<int> state(n+1, 0), dep(n+1, 0), root(n+1), cid(n+1, -1), pos(n+1, 0);
+    vector<int> clen;
+    for (int s = 1; s <= n; s++) {
+        if (state[s] != 0) continue;
+        vector<int> path;
+        int v = s;
+        while (state[v] == 0) {
+            state[v] = 1;
+            path.pb(v);
+            v = t[v];
+        }
+        if (state[v] == 1) {               // ciclo nuevo que empieza en v
+            int i = 0;
+            while (path[i] != v) i++;
+            int id = sz(clen);
+            clen.pb(sz(path) - i);
+            for (int j = i; j < sz(path); j++) {
+                int u = path[j];
+                dep[u] = 0;
+                root[u] = u;
+                cid[u] = id;
+                pos[u] = j - i;
+                state[u] = 2;
+            }
+            path.resize(i);                // queda solo la cola
+        }
+        for (int j = sz(path) - 1; j >= 0; j--) {   // cola, de atrás hacia adelante
+            int u = path[j];
+            dep[u] = dep[t[u]] + 1;
+            root[u] = root[t[u]];
+            state[u] = 2;
         }
     }
 
-    while(q--) {
+    // consultas
+    while (q--) {
         int a, b; cin>>a>>b;
-        for (int k = 1; k <= LOG; k++) {
-            if ()
+        int ans;
+        if (cid[root[a]] != cid[root[b]]) {
+            ans = -1;
+        } else if (dep[b] == 0) {
+            int r = root[a];
+            int L = clen[cid[b]];
+            ans = dep[a] + (pos[b] - pos[r] + L) % L;
+        } else if (dep[a] >= dep[b] and jump(a, dep[a] - dep[b]) == b) {
+            ans = dep[a] - dep[b];
+        } else {
+            ans = -1;
         }
-        cout<<kthAncestor(x,k)<<"\n";
+        cout<<ans<<"\n";
     }
 
     return 0;

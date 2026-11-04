@@ -2,20 +2,15 @@
 using namespace std; 
 #define forr(i, a, b) for (int i=a; i<b; i++)
 #define forn(i, n) forr(i, 0, n)
-#define sz(c) ((int)c.size())
-#define zero(v) memset(v, 0, sizeof(v))
-#define forall(it, v) for (auto it=v.begin(); it!=v.end(); ++it)
+#define sz(v) (int(v.size()))
+#define all(v) begin(v), end(v)
 #define pb push_back
-#define pf push_front
-#define mp make_pair
+#define pp pop_back
 #define fst first
 #define snd second
+#define fore(e,c) for(const auto &e : (c))
 typedef long long ll;
 typedef pair<int, int> ii;
-typedef pair<string, int> si;
-typedef pair<ll,ll> pll;
-#define dforn(i, n) for (int i=n-1; i>=0; i--)
-#define dprint(v) cout<<#v"="<<v<<endl
 
 #include <ext/pb_ds/assoc_container.hpp> 
 #include <ext/pb_ds/tree_policy.hpp> 
@@ -26,42 +21,43 @@ using namespace __gnu_pbds;
 #define debug 1
 #define ifd if (debug)
 
-const int N = 2e5+1;
-const int LOG = 30;
-int n, q;
-int up[N][LOG+1];
-
-int kthAncestor(int v, int k) {
-    for (int l = LOG; l >= 0; l--) {
-        if (k >= (1 << l)) {
-            v = up[v][l];
-            k -= (1 << l);
-        }
-    }
-    return v;
-}
-
 int main() {
     cin.tie(0);
     ios_base::sync_with_stdio(false);
 
-    cin>>n>>q;
-    for (int v = 1; v <= n; v++) {
-        cin>>up[v][0];
-    }
+    int n; cin>>n;
+    vector<int> t(n+1);
+    for (int i = 1; i <= n; i++) cin>>t[i];
 
-    // Binary lifting sin preprocess
-    for (int l = 1; l <= LOG; l++) {
-        for (int v = 1; v <= n; v++) {
-            up[v][l] = up[up[v][l-1]][l-1];
+    vector<int> state(n+1, 0), ans(n+1, 0);
+    for (int s = 1; s <= n; s++) {
+        if (state[s] != 0) continue;
+        vector<int> path;
+        int v = s;
+        while (state[v] == 0) {
+            state[v] = 1;
+            path.pb(v);
+            v = t[v];
+        }
+        if (state[v] == 1) {               // ciclo nuevo que empieza en v
+            int i = 0;
+            while (path[i] != v) i++;
+            int L = sz(path) - i;
+            for (int j = i; j < sz(path); j++) {
+                ans[path[j]] = L;
+                state[path[j]] = 2;
+            }
+            path.resize(i);                // queda solo la cola
+        }
+        for (int j = sz(path) - 1; j >= 0; j--) {   // cola, de atrás hacia adelante
+            int u = path[j];
+            ans[u] = ans[t[u]] + 1;
+            state[u] = 2;
         }
     }
 
-    for (int v = 1; v <= n; v++) {
-        for (int l = 1; l <= LOG; l++) {
-            
-        }
-    }
+    for (int i = 1; i <= n; i++) cout<<ans[i]<<" ";
+    cout<<"\n";
 
     return 0;
 }
