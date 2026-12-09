@@ -11,7 +11,8 @@ using namespace std;
 #define fore(e,c) for(const auto &e : (c))
 typedef long long ll;
 typedef pair<int, int> ii;
-typedef pair<ll,ll> pll;
+#define cln '\n'
+#define ce ' '
 
 #include <ext/pb_ds/assoc_container.hpp> 
 #include <ext/pb_ds/tree_policy.hpp> 
